@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deftin: Misi Rahasia Statistika</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --secondary: #a29bfe;
+            --accent: #fdcb6e;
+            --success: #00b894;
+            --danger: #ff7675;
+            --warning: #fab1a0;
+            --light: #dfe6e9;
+            --card-bg: rgba(255, 255, 255, 0.98);
+            --gradient-bg: linear-gradient(135deg, #6c5ce7, #ff7675, #fdcb6e);
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; }
+
+        body {
+            background: var(--gradient-bg);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 950px;
+            background: var(--card-bg);
+            border-radius: 30px;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.25);
+            padding: 30px;
+            min-height: 700px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            border: 4px solid rgba(255,255,255,0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        /* Top Bar */
+        .header {
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            background: linear-gradient(to right, #ffffff, #f1f2f6);
+            padding: 12px 20px;
+            border-radius: 18px;
+            border: 1px solid #dcdde1;
+        }
+
+        .progress-track {
+            flex-grow: 1;
+            height: 14px;
+            background: #f1f2f6;
+            margin: 0 25px;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid #dcdde1;
+        }
+
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(to right, #00b894, #55efc4);
+            transition: 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Deftin Box */
+        .deftin-box {
+            display: none;
+            background: linear-gradient(135deg, #ffffff 0%, #f9f9f9 100%);
+            border-left: 6px solid var(--primary);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 25px;
+            align-items: center;
+            box-shadow: 0 8px 15px rgba(108, 92, 231, 0.1);
+        }
+
+        .avatar {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 50%;
+            margin-right: 18px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 28px;
+            flex-shrink: 0;
+            box-shadow: 0 4px 10px rgba(108, 92, 231, 0.3);
+        }
+
+        /* Screens */
+        .screen { display: none; flex-direction: column; flex-grow: 1; animation: fadeIn 0.5s ease; }
+        .screen.active { display: flex; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .title { color: var(--primary); margin-bottom: 12px; text-align: center; font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+
+        /* Dynamic Layouts */
+        .misi-layout {
+            display: grid;
+            gap: 25px;
+            margin-bottom: 25px;
+            flex-grow: 1;
+        }
+        
+        .layout-diagram { grid-template-columns: 1.2fr 0.8fr; }
+        .layout-analysis { grid-template-columns: 1fr; }
+
+        @media (max-width: 768px) {
+            .layout-diagram { grid-template-columns: 1fr; }
+        }
+
+        .card-panel {
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 20px;
+            border: 2px solid #f1f2f6;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.03);
+        }
+
+        .chart-container {
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            border: 2px solid #f1f2f6;
+            min-height: 320px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.03);
+        }
+
+        /* Sortable List */
+        #sortable-data {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 18px;
+            border: 3px dashed var(--secondary);
+            min-height: 80px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+
+        .sortable-item {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 12px 22px;
+            border-radius: 12px;
+            cursor: grab;
+            font-weight: bold;
+            user-select: none;
+            box-shadow: 0 6px 12px rgba(108, 92, 231, 0.2);
+            transition: 0.2s;
+        }
+
+        .sortable-item:hover { transform: translateY(-2px); box-shadow: 0 8px 15px rgba(108, 92, 231, 0.3); }
+
+        .data-chip {
+            display: inline-block;
+            background: linear-gradient(to bottom right, #fff, #f1f2f6);
+            padding: 8px 15px;
+            margin: 5px;
+            border-radius: 10px;
+            font-size: 14px;
+            border: 1px solid #dfe6e9;
+            font-weight: 600;
+            color: #2d3436;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .input-area {
+            background: linear-gradient(135deg, #ffffff 0%, #fdfbfb 100%);
+            padding: 20px;
+            border-radius: 20px;
+            border: 2px solid #dfe6e9;
+            margin-top: auto;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.02);
+        }
+
+        .btn { padding: 14px 24px; border: none; border-radius: 12px; cursor: pointer; font-weight: bold; transition: all 0.3s; outline: none; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn:active { transform: scale(0.95); }
+        .btn-main { background: linear-gradient(135deg, var(--primary), #8e44ad); color: white; box-shadow: 0 6px 15px rgba(108, 92, 231, 0.3); }
+        .btn-main:hover { box-shadow: 0 8px 20px rgba(108, 92, 231, 0.4); filter: brightness(1.1); }
+        .btn-hint { background: #fff; color: var(--primary); border: 2px solid var(--primary); }
+        .btn-hint:hover { background: var(--primary); color: white; }
+        
+        .data-table { width: 100%; border-collapse: separate; border-spacing: 0; background: white; margin-top: 15px; border-radius: 12px; overflow: hidden; border: 1px solid #dfe6e9; }
+        .data-table th { background: #f1f2f6; padding: 12px; color: var(--primary); }
+        .data-table td { padding: 10px; border-top: 1px solid #dfe6e9; text-align: center; }
+        .table-input { width: 80px; padding: 8px; text-align: center; border: 2px solid #dfe6e9; border-radius: 8px; font-weight: bold; color: var(--primary); transition: 0.3s; }
+        .table-input:focus { border-color: var(--primary); outline: none; background: #f5f3ff; }
+
+        #level-indicator { background: var(--accent); color: #2d3436; padding: 5px 12px; border-radius: 8px; font-weight: 800; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- Login Screen -->
+    <div id="screen-login" class="screen active">
+        <div style="text-align: center; max-width: 450px; margin: auto;">
+            <div style="font-size: 70px; margin-bottom: 10px; filter: drop-shadow(0 10px 10px rgba(0,0,0,0.1));">🕵️‍♂️</div>
+            <h1 class="title" style="font-size: 32px; color: #2d3436;">Markas Besar <span style="color:var(--primary)">Deftin</span></h1>
+            <p style="color: #636e72; margin-bottom: 25px; font-size: 16px;">Selesaikan kasus statistika dan kumpulkan XP untuk menjadi Detektif Data Senior!</p>
+            <div style="background: white; padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); border: 1px solid #eee;">
+                <input type="text" id="username" placeholder="Masukkan Nama Detektif..." style="width: 100%; padding: 15px; border-radius: 12px; border: 2px solid #dfe6e9; margin-bottom: 15px; font-size: 16px; outline: none; transition: 0.3s;">
+                <p id="error-msg" style="color: var(--danger); display: none; font-size: 14px; margin-bottom: 10px; font-weight: bold;">⚠️ Identitas diperlukan, Detektif!</p>
+                <button class="btn btn-main" style="width: 100%; font-size: 18px;" onclick="handleLogin()">Buka Berkas Misi 🚀</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header & Deftin -->
+    <div class="header" id="game-header">
+        <div id="level-indicator">MISI 0/11</div>
+        <div class="progress-track"><div id="progress-bar"></div></div>
+        <div style="background: #fff; padding: 5px 12px; border-radius: 8px; border: 1px solid #dcdde1;">
+            <span style="color: #636e72; font-size: 12px; font-weight: bold;">TOTAL XP:</span>
+            <span id="xp-val" style="color: var(--success); font-weight: 900; font-size: 16px;">0</span>
+        </div>
+    </div>
+
+    <div class="deftin-box" id="game-deftin">
+        <div class="avatar">🕵️</div>
+        <div id="deftin-text" style="font-weight: 600; color: #2d3436; font-size: 15px;">Menganalisis sistem... Siap bertugas!</div>
+    </div>
+
+    <!-- Intro -->
+    <div id="screen-0" class="screen">
+        <div style="text-align: center; margin: auto; max-width: 600px;">
+            <h1 class="title" style="font-size: 30px;">Kasus: Enigma Kantin Sekolah</h1>
+            <div style="background: #fff; padding: 30px; border-radius: 25px; border: 1px solid #eee; margin-bottom: 25px; line-height: 1.8; color: #2d3436; box-shadow: 0 10px 20px rgba(0,0,0,0.03);">
+                Data penjualan kantin sedang kacau balau! Stok barang sering habis atau justru mubazir. Pemilik kantin mempercayakanmu untuk menyusun laporan statistik visual yang akurat. <br><br>
+                <strong>Tugasmu:</strong> Gunakan tabel frekuensi, diagram, Mean, Median, dan Modus untuk mengungkap pola rahasia di balik data.
+            </div>
+            <button class="btn btn-main" style="margin: 0 auto; padding: 15px 40px; font-size: 18px;" onclick="goToLevel(1)">Terima Misi Pertama 📂</button>
+        </div>
+    </div>
+
+    <!-- Level Screen -->
+    <div id="screen-level" class="screen">
+        <h2 id="screen-title" class="title">Judul Misi</h2>
+        <p id="screen-instr" style="margin-bottom: 20px; font-size: 15px; color: #636e72; line-height: 1.6; text-align: center; max-width: 800px; margin-left: auto; margin-right: auto;"></p>
+        
+        <div id="misi-layout" class="misi-layout layout-diagram">
+            <div class="card-panel">
+                <div id="raw-data-area" style="margin-bottom: 15px; background: #f1f2f6; padding: 15px; border-radius: 15px;"></div>
+                <div id="dynamic-interaction-area"></div>
+            </div>
+            
+            <div id="visual-panel" class="chart-container">
+                <canvas id="myChart"></canvas>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <div id="question-area" style="margin-bottom: 15px;"></div>
+            <div style="display: flex; gap: 15px; align-items: center;">
+                <input type="text" id="ans-input" placeholder="Tuliskan hasil analisis..." style="flex-grow: 1; padding: 15px; border-radius: 12px; border: 2px solid #dfe6e9; font-size: 16px; outline: none; transition: 0.3s;">
+                <button class="btn btn-main" onclick="checkAnswer()">Kirim Laporan ✅</button>
+            </div>
+            <button class="btn btn-hint" style="margin-top: 15px; width: 100%;" onclick="showHint()">💡 Minta Petunjuk Detektif</button>
+        </div>
+    </div>
+
+    <!-- Final Screen -->
+    <div id="screen-final" class="screen">
+        <div style="text-align: center; margin: auto; max-width: 500px;">
+            <div style="font-size: 100px; margin-bottom: 20px; filter: drop-shadow(0 15px 15px rgba(0,0,0,0.1));">🏆</div>
+            <h2 id="final-congrats" style="font-size: 32px; color: var(--primary); font-weight: 900;">DETEKTIF DATA SENIOR!</h2>
+            <div style="background: white; padding: 30px; border-radius: 25px; border: 2px solid var(--success); margin: 25px 0; box-shadow: 0 15px 30px rgba(0,0,0,0.05);">
+                <p id="final-stats" style="font-size: 18px; color: #2d3436; line-height: 1.6;"></p>
+            </div>
+            <button class="btn btn-main" style="width: 100%; padding: 18px; font-size: 20px;" onclick="location.reload()">Mulai Penyelidikan Baru 🔍</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    function playSound(type) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const oscillator = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        oscillator.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        switch(type) {
+            case 'click':
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(400, now);
+                oscillator.frequency.exponentialRampToValueAtTime(10, now + 0.1);
+                gainNode.gain.setValueAtTime(0.1, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                oscillator.start(); oscillator.stop(now + 0.1);
+                break;
+            case 'success':
+                oscillator.type = 'triangle';
+                oscillator.frequency.setValueAtTime(523.25, now);
+                oscillator.frequency.exponentialRampToValueAtTime(1046.50, now + 0.3);
+                gainNode.gain.setValueAtTime(0.1, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                oscillator.start(); oscillator.stop(now + 0.4);
+                break;
+            case 'error':
+                oscillator.type = 'sawtooth';
+                oscillator.frequency.setValueAtTime(150, now);
+                oscillator.frequency.linearRampToValueAtTime(50, now + 0.2);
+                gainNode.gain.setValueAtTime(0.1, now);
+                gainNode.gain.linearRampToValueAtTime(0.01, now + 0.2);
+                oscillator.start(); oscillator.stop(now + 0.2);
+                break;
+            case 'drag':
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(800, now);
+                oscillator.frequency.exponentialRampToValueAtTime(600, now + 0.05);
+                gainNode.gain.setValueAtTime(0.05, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                oscillator.start(); oscillator.stop(now + 0.05);
+                break;
+        }
+    }
+
+    let currentLevel = 0;
+    let xp = 0;
+    let playerName = "";
+    let myChart = null;
+    let sortableInstance = null;
+
+    const levels = [
+        {}, 
+        {
+            title: "Misi 1: Strategi Bakso & Mie",
+            instr: "Hitung frekuensi tiap menu dan lengkapi tabel di bawah untuk membangun Diagram Batang.",
+            data: ["Bakso", "Mie", "Bakso", "Nasi", "Bakso", "Mie", "Bakso", "Mie", "Nasi", "Bakso", "Soto", "Mie"],
+            labels: ["Bakso", "Mie", "Nasi", "Soto"],
+            correctCounts: [5, 4, 2, 1],
+            chartType: 'bar',
+            question: "Berdasarkan data, apa Menu yang menjadi Modus?",
+            answer: "Bakso",
+            hint: "Modus adalah yang paling sering muncul. Bakso muncul 5 kali.",
+            xp: 100
+        },
+        {
+            title: "Misi 2: Persediaan Minuman",
+            instr: "Lengkapi tabel frekuensi untuk membuat Diagram Lingkaran stok minuman.",
+            data: ["Es Teh", "Jeruk", "Es Teh", "Susu", "Jeruk", "Es Teh", "Es Teh", "Susu", "Susu", "Susu", "Susu"],
+            labels: ["Es Teh", "Jeruk", "Susu"],
+            correctCounts: [4, 2, 5],
+            chartType: 'pie',
+            question: "Apa Minuman dengan stok terbanyak (Modus)?",
+            answer: "Susu",
+            hint: "Susu punya porsi terbanyak (5).",
+            xp: 100
+        },
+        {
+            title: "Misi 3: Grafik Penjualan",
+            instr: "Sajikan data tren penjualan Es Teh per jam ke dalam Diagram Garis.",
+            data: ["Jam 07: 5", "Jam 08: 12", "Jam 09: 20", "Jam 10: 15"],
+            labels: ["07:00", "08:00", "09:00", "10:00"],
+            correctCounts: [5, 12, 20, 15],
+            chartType: 'line',
+            question: "Pukul berapa penjualan mencapai titik tertinggi?",
+            answer: "09:00",
+            hint: "Lihat puncak tertinggi pada diagram garis di jam 09:00.",
+            xp: 150
+        },
+        {
+            title: "Misi 4: Antrean Tertib",
+            instr: "Urutkan data antrean (menit) dari terkecil ke terbesar, lalu temukan Median-nya.",
+            data: [12, 5, 8, 15, 7, 10, 9],
+            sortedData: [5, 7, 8, 9, 10, 12, 15],
+            type: "median-drag",
+            question: "Berapa nilai Median (nilai tengah) dari urutan tersebut?",
+            answer: "9",
+            hint: "Urutkan: 5, 7, 8, 9, 10, 12, 15. Posisi tengah adalah angka ke-4.",
+            xp: 200
+        },
+        {
+            title: "Misi 5: Logistik Bahan",
+            instr: "Urutkan berat paket bahan (kg) dan temukan nilai Median-nya.",
+            data: [25, 20, 30, 25, 35, 40, 20, 25, 30],
+            sortedData: [20, 20, 25, 25, 25, 30, 30, 35, 40],
+            type: "median-drag",
+            question: "Tentukan Median dari data berat paket di atas!",
+            answer: "25",
+            hint: "Data ke-5 dari 9 data yang sudah urut adalah 25.",
+            xp: 200
+        },
+        {
+            title: "Misi 6: Analisis Data Genap",
+            instr: "Urutkan data penjualan jus (8 hari). Karena genap, Median adalah rata-rata 2 nilai tengah.",
+            data: [10, 14, 12, 18, 11, 15, 16, 13],
+            sortedData: [10, 11, 12, 13, 14, 15, 16, 18],
+            type: "median-drag",
+            question: "Berapa Median-nya? (Data 4 + Data 5) / 2",
+            answer: "13.5",
+            hint: "Dua nilai tengah adalah 13 dan 14. Rata-ratanya 13.5.",
+            xp: 250
+        },
+        {
+            title: "Misi 7: Suhu Optimal",
+            instr: "Hitung rata-rata (Mean) suhu dari 4 titik pembacaan di lemari es.",
+            data: ["T1: 28°C", "T2: 30°C", "T3: 32°C", "T4: 34°C"],
+            type: "calculation",
+            question: "Berapa Mean (Rata-rata) suhunya?",
+            answer: "31",
+            hint: "Total (28+30+32+34) = 124. Bagi dengan 4 titik.",
+            xp: 200
+        },
+        {
+            title: "Misi 8: Prediksi Kerusakan",
+            instr: "Rata-rata telur pecah adalah 2/hari. Berapa prediksi total pecah dalam 20 hari?",
+            data: ["Rata-rata: 2 butir", "Waktu: 20 hari"],
+            type: "calculation",
+            question: "Total prediksi telur pecah?",
+            answer: "40",
+            hint: "Gunakan perkalian: Mean x Frekuensi Hari.",
+            xp: 250
+        },
+        {
+            title: "Misi 9: Laba Bersih",
+            instr: "Untung rata-rata per porsi Rp 2.000. Jika terjual 50 porsi, berapa total untung?",
+            data: ["Untung/porsi: 2.000", "Terjual: 50"],
+            type: "calculation",
+            question: "Total keuntungan hari ini?",
+            answer: "100000",
+            hint: "2000 x 50 = 100000.",
+            xp: 250
+        },
+        {
+            title: "Misi 10: Pengambilan Keputusan",
+            instr: "Mengapa pemilik kantin wajib tahu 'Modus' penjualannya?",
+            data: ["A: Agar tahu menu paling favorit", "B: Agar tahu menu paling mahal"],
+            type: "logic",
+            question: "Pilih alasan paling logis (A atau B):",
+            answer: "A",
+            hint: "Modus membantu menentukan apa yang paling laku agar stok ditambah.",
+            xp: 300
+        },
+        {
+            title: "Misi 11: Interpretasi Median",
+            instr: "Jika Median antrean adalah 10 menit, kesimpulan apa yang tepat?",
+            data: ["A: Sebagian besar antrean di atas 10 menit", "B: Seimbang antara yang cepat dan yang lama"],
+            type: "logic",
+            question: "Pilih jawaban (A atau B):",
+            answer: "B",
+            hint: "Median membagi populasi data menjadi dua bagian yang sama (50:50).",
+            xp: 300
+        }
+    ];
+
+    function handleLogin() {
+        playSound('click');
+        const name = document.getElementById('username').value.trim();
+        if (!name) { 
+            playSound('error');
+            document.getElementById('error-msg').style.display = 'block'; 
+            document.getElementById('username').style.borderColor = 'var(--danger)';
+            return; 
+        }
+        playerName = name;
+        document.getElementById('screen-login').classList.remove('active');
+        document.getElementById('game-header').style.display = 'flex';
+        document.getElementById('game-deftin').style.display = 'flex';
+        document.getElementById('screen-0').classList.add('active');
+        speak(`Selamat datang, Detektif ${playerName}. Kasus besar menantimu!`);
+    }
+
+    function initChart(type, labels, data) {
+        const ctx = document.getElementById('myChart').getContext('2d');
+        if (myChart) myChart.destroy();
+        
+        const colors = [
+            'rgba(108, 92, 231, 0.8)', 
+            'rgba(253, 203, 110, 0.8)', 
+            'rgba(0, 184, 148, 0.8)', 
+            'rgba(255, 118, 117, 0.8)',
+            'rgba(162, 155, 254, 0.8)'
+        ];
+
+        myChart = new Chart(ctx, {
+            type: type,
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Frekuensi',
+                    data: data,
+                    backgroundColor: type === 'pie' ? colors : 'rgba(108, 92, 231, 0.6)',
+                    borderColor: '#6c5ce7',
+                    borderWidth: 2,
+                    borderRadius: type === 'bar' ? 8 : 0,
+                    tension: 0.4,
+                    fill: type === 'line' ? 'start' : false
+                }]
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: type === 'pie' }
+                },
+                scales: type !== 'pie' ? {
+                    y: { beginAtZero: true, grid: { color: '#f1f2f6' } },
+                    x: { grid: { display: false } }
+                } : {}
+            }
+        });
+    }
+
+    function updateChartFromTable() {
+        if (!myChart) return;
+        const inputs = document.querySelectorAll('.table-input');
+        const newData = Array.from(inputs).map(i => parseFloat(i.value) || 0);
+        myChart.data.datasets[0].data = newData;
+        myChart.update('none');
+    }
+
+    function goToLevel(lvl) {
+        if (lvl > 0) playSound('click');
+        if (lvl >= levels.length) { showFinal(); return; }
+        currentLevel = lvl;
+        const config = levels[lvl];
+        
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('screen-level').classList.add('active');
+        document.getElementById('level-indicator').innerText = `MISI ${lvl}/${levels.length-1}`;
+        document.getElementById('progress-bar').style.width = (lvl / (levels.length-1) * 100) + "%";
+        document.getElementById('screen-title').innerText = config.title;
+        document.getElementById('screen-instr').innerText = config.instr;
+        document.getElementById('ans-input').value = "";
+
+        const layout = document.getElementById('misi-layout');
+        const visualPanel = document.getElementById('visual-panel');
+        const interactionArea = document.getElementById('dynamic-interaction-area');
+        const questionArea = document.getElementById('question-area');
+        const rawDataArea = document.getElementById('raw-data-area');
+
+        rawDataArea.innerHTML = "<strong style='color:#2d3436'>Temuan di Lapangan:</strong><br>";
+        config.data.forEach(d => rawDataArea.innerHTML += `<span class="data-chip">${d}</span>`);
+        questionArea.innerHTML = `<div style="background:rgba(108, 92, 231, 0.05); padding:15px; border-radius:12px; border-left:4px solid var(--primary);">
+            <p style="font-weight:800; color:var(--primary)">Tantangan: ${config.question}</p>
+        </div>`;
+
+        if (lvl <= 3) {
+            layout.className = "misi-layout layout-diagram";
+            visualPanel.style.display = "flex";
+            interactionArea.innerHTML = `<table class="data-table"><thead><tr><th>Kategori</th><th>Frekuensi</th></tr></thead><tbody></tbody></table>`;
+            const tbody = interactionArea.querySelector('tbody');
+            config.labels.forEach(l => {
+                const row = tbody.insertRow();
+                row.innerHTML = `<td>${l}</td><td><input type="number" class="table-input" placeholder="?" oninput="updateChartFromTable()"></td>`;
+            });
+            initChart(config.chartType, config.labels, config.labels.map(() => 0));
+            speak(`Misi ${lvl}: Sajikan data lapangan ini secara visual.`);
+        } else {
+            layout.className = "misi-layout layout-analysis";
+            visualPanel.style.display = "none";
+            
+            if (config.type === "median-drag") {
+                interactionArea.innerHTML = `
+                    <p style="margin-bottom:12px; font-weight:600; color:#636e72; font-size:14px; text-align:center;">Seret angka untuk mengurutkan (Kecil ke Besar):</p>
+                    <div id="sortable-data"></div>
+                `;
+                const sortArea = document.getElementById('sortable-data');
+                const shuffled = [...config.data].sort(() => Math.random() - 0.5);
+                shuffled.forEach(num => {
+                    sortArea.innerHTML += `<div class="sortable-item" data-val="${num}">${num}</div>`;
+                });
+                
+                sortableInstance = new Sortable(sortArea, {
+                    animation: 150,
+                    onEnd: () => playSound('drag')
+                });
+                speak(`Misi ${lvl}: Urutkan data intelijen ini.`);
+            } else {
+                interactionArea.innerHTML = `<div style="background:#fff; padding:30px; border-radius:20px; text-align:center; border:2px solid #f1f2f6;">
+                    <div style="font-size:50px; margin-bottom:10px;">📊</div>
+                    <p style="font-weight:600; color:#2d3436;">Mesin Analisis Siap. Masukkan jawabanmu pada kotak laporan.</p>
+                </div>`;
+                speak(`Misi ${lvl}: Waktunya menghitung hasil akhir.`);
+            }
+        }
+    }
+
+    function checkAnswer() {
+        const input = document.getElementById('ans-input').value.trim();
+        const config = levels[currentLevel];
+        if (!input) { playSound('error'); return; }
+
+        if (currentLevel <= 3) {
+            const tableValues = Array.from(document.querySelectorAll('.table-input')).map(i => parseInt(i.value) || 0);
+            if (JSON.stringify(tableValues) !== JSON.stringify(config.correctCounts)) {
+                playSound('error');
+                speak("Tabel laporannya belum sinkron, Detektif. Periksa jumlahnya!");
+                return;
+            }
+        }
+
+        if (config.type === "median-drag") {
+            const currentOrder = Array.from(document.querySelectorAll('.sortable-item')).map(item => parseInt(item.innerText));
+            if (JSON.stringify(currentOrder) !== JSON.stringify(config.sortedData)) {
+                playSound('error');
+                speak("Urutan data belum benar. Data harus runtut dari terkecil!");
+                return;
+            }
+        }
+
+        if (input.replace(',', '.') === config.answer.toString()) {
+            proceed();
+        } else {
+            playSound('error');
+            speak("Analisis salah. Periksa kembali hitunganmu!");
+        }
+    }
+
+    function proceed() {
+        playSound('success');
+        xp += levels[currentLevel].xp;
+        document.getElementById('xp-val').innerText = xp;
+        confetti({ 
+            particleCount: 150, spread: 80, origin: { y: 0.6 },
+            colors: ['#6c5ce7', '#fdcb6e', '#00b894', '#ff7675']
+        });
+        speak("Brilian! Laporan disetujui. Melanjutkan ke target berikutnya.");
+        setTimeout(() => goToLevel(currentLevel + 1), 1600);
+    }
+
+    function speak(text) {
+        document.getElementById('deftin-text').innerText = text;
+    }
+
+    function showHint() {
+        playSound('click');
+        speak(levels[currentLevel].hint);
+    }
+
+    function showFinal() {
+        playSound('success');
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('screen-final').classList.add('active');
+        document.getElementById('final-stats').innerText = `Kerja bagus, Detektif ${playerName}!\nTotal XP: ${xp}.\nSeluruh data kantin kini tertata rapi. Kamu telah membantu pemilik kantin mengoptimalkan stok dan pelayanan!`;
+        speak(`Misi tuntas sempurna. Kamu adalah legenda detektif data!`);
+    }
+
+    // Input animation focus
+    document.getElementById('ans-input').addEventListener('focus', () => {
+        document.getElementById('ans-input').style.borderColor = 'var(--primary)';
+    });
+    document.getElementById('ans-input').addEventListener('blur', () => {
+        document.getElementById('ans-input').style.borderColor = '#dfe6e9';
+    });
+</script>
+
+</body>
+</html>
